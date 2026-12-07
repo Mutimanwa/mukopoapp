@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BarChart, FileText, AlertCircle, Mail, Briefcase, Loader2 } from 'lucide-react';
 import { BarChart as RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import apiClient from '../../services/api';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function TeamMemberDetail() {
   const navigate = useNavigate();
@@ -64,7 +65,11 @@ export default function TeamMemberDetail() {
     </div>
   );
 
-  const spentPercent = totalSpent > 0 ? (totalSpent / 3000) * 100 : 0;
+  // Pas de budget codé en dur : on affiche la part réellement validée du dossier
+  const validatedAmount = expenses
+    .filter((e) => e.status === 'Approuvée' || e.status === 'Payé')
+    .reduce((sum, e) => sum + (e.amount || 0), 0);
+  const validatedPercent = totalSpent > 0 ? (validatedAmount / totalSpent) * 100 : 0;
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -121,21 +126,21 @@ export default function TeamMemberDetail() {
               </div>
             </div>
 
-            {/* Budget */}
+            {/* Avancement du dossier (données réelles) */}
             <div className="space-y-2 pt-4 border-t border-slate-800/40">
               <div className="flex justify-between text-[10px] font-mono">
-                <span className="text-slate-500">Budget consommé</span>
-                <span className="text-[#FF6B2C] font-bold">{Math.min(spentPercent, 100).toFixed(0)}%</span>
+                <span className="text-slate-500">Part validée du dossier</span>
+                <span className="text-[#FF6B2C] font-bold">{validatedPercent.toFixed(0)}%</span>
               </div>
               <div className="w-full h-2 bg-[#0B131F] rounded-full overflow-hidden border border-slate-800">
                 <div
-                  className={`h-full rounded-full ${spentPercent > 80 ? 'bg-red-500' : 'bg-[#FF6B2C]'}`}
-                  style={{ width: `${Math.min(spentPercent, 100)}%` }}
+                  className={`h-full rounded-full ${validatedPercent >= 100 ? 'bg-green-500' : 'bg-[#FF6B2C]'}`}
+                  style={{ width: `${Math.min(validatedPercent, 100)}%` }}
                 />
               </div>
               <div className="flex justify-between text-[9px] text-slate-500 font-mono">
-                <span>{totalSpent.toFixed(2)} €</span>
-                <span>Max : 3 000.00 €</span>
+                <span>{validatedAmount.toFixed(2)} € validés</span>
+                <span>Total : {totalSpent.toFixed(2)} €</span>
               </div>
             </div>
           </div>
@@ -204,7 +209,7 @@ export default function TeamMemberDetail() {
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="font-mono font-bold text-white">{exp.amount.toFixed(2)} {exp.currency}</span>
+                      <span className="font-mono font-bold text-white">{formatMoney(exp.amount, exp.currency)}</span>
                       <span className={`px-2 py-0.5 rounded-full text-[9px] border font-semibold ${
                         exp.status === 'Payé' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
                         exp.status === 'Approuvée' ? 'bg-green-500/10 text-green-400 border-green-500/20' :

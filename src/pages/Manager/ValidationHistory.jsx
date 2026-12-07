@@ -3,6 +3,7 @@ import { Search, CheckCircle2, XCircle, Clock, Loader2, AlertTriangle } from 'lu
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function ValidationHistory() {
   const navigate = useNavigate();
@@ -195,7 +196,7 @@ export default function ValidationHistory() {
                       {row.updatedAt || row.date ? new Date(row.updatedAt || row.date).toLocaleDateString('fr-FR') : 'N/A'}
                     </td>
                     <td className="py-4 px-4 text-right font-mono font-bold text-white">
-                      {(row.amount || 0).toFixed(2)} {row.currency || '€'}
+                      {formatMoney(row.amount, row.currency)}
                     </td>
                     <td className="py-4 px-4 text-right">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${

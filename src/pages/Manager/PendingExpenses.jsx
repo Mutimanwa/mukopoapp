@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Search, Clock, DollarSign, Loader2, AlertTriangle, Users } from 'lucide-react';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function PendingExpenses() {
   const navigate = useNavigate();
@@ -183,7 +184,7 @@ export default function PendingExpenses() {
                     </td>
                     <td className="py-4 px-4 text-slate-400 font-medium">{row.project || "Général"}</td>
                     <td className="py-4 px-4 text-right font-bold font-mono text-white">
-                      {(row.amount || 0).toFixed(2)} {row.currency || '€'}
+                      {formatMoney(row.amount, row.currency)}
                     </td>
                     <td className="py-4 px-4 text-right">
                       <button

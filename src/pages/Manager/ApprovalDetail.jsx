@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, X, FileText, Loader2, AlertTriangle, User, Calendar, DollarSign, Briefcase, MessageSquare } from 'lucide-react';
 import apiClient from '../../services/api';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function ApprovalDetail() {
   const navigate = useNavigate();
@@ -99,7 +100,7 @@ export default function ApprovalDetail() {
             <div className="bg-[#0B131F]/40 p-3 rounded-xl border border-slate-800/60">
               <p className="text-slate-500 mb-0.5 flex items-center gap-1"><DollarSign size={12} /> Montant</p>
               <p className="text-white font-mono font-bold">
-                {(expense.amount || 0).toFixed(2)} {expense.currency || '€'}
+                {formatMoney(expense.amount, expense.currency)}
               </p>
             </div>
           </div>

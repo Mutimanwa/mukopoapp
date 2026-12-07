@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Eye, Download, Search, FileText, Loader2, AlertTriangle, Image, File } from 'lucide-react';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function ReceiptsGallery() {
   const [receipts, setReceipts] = useState([]);
@@ -12,7 +13,7 @@ export default function ReceiptsGallery() {
   useEffect(() => {
     const fetchReceipts = async () => {
       try {
-        const { data } = await apiClient.get('/expenses/myexpenses');
+        const { data } = await apiClient.get('/expenses/myexpenses?limit=1000');
         const expenses = extractData(data);
         
         const receiptsFromExpenses = expenses
@@ -100,7 +101,7 @@ export default function ReceiptsGallery() {
                       {file.category} • {new Date(file.date).toLocaleDateString('fr-FR')}
                     </p>
                     <p className="text-[10px] font-mono text-slate-400">
-                      {file.amount.toFixed(2)} {file.currency}
+                      {formatMoney(file.amount, file.currency)}
                     </p>
                   </div>
                 </div>

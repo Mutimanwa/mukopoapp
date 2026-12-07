@@ -3,6 +3,7 @@ import { Landmark, Search, Download, FileText, CheckCircle2, ChevronRight, Loade
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
 import { downloadCsv, toCsvRows } from '../../utils/exportCsv';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function PayoutHistory() {
   const [search, setSearch] = useState('');
@@ -206,7 +207,7 @@ export default function PayoutHistory() {
                       </div>
                     </td>
                     <td className="py-4 px-4 text-right font-bold text-green-400 font-mono">
-                      {(item.amount || 0).toFixed(2)} {item.currency || '€'}
+                      {formatMoney(item.amount, item.currency)}
                     </td>
                   </tr>
                 ))

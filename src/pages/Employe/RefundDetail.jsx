@@ -18,6 +18,7 @@ import {
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
 import { downloadCsv, toCsvRows } from '../../utils/exportCsv';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function RefundDetail() {
   const navigate = useNavigate();
@@ -240,7 +241,7 @@ export default function RefundDetail() {
 
                   <div className="text-right space-y-1">
                     <p className="text-lg font-bold text-white font-mono">
-                      {refund.amount.toFixed(2)} {refund.currency || '€'}
+                      {formatMoney(refund.amount, refund.currency)}
                     </p>
                     <p className="text-[10px] text-slate-500">
                       {refund.status === 'Payé'

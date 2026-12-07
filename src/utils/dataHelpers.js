@@ -154,6 +154,21 @@ export const formatCurrency = (amount, currency = '€', locale = 'fr-FR') => {
   }
 };
 
+const CURRENCY_SYMBOLS = { EUR: '€', USD: '$', BIF: 'FBu' };
+
+/**
+ * Formate un montant avec le symbole de devise correct.
+ * Les formulaires envoient des codes ('EUR', 'USD') mais l'UI affiche des symboles.
+ * @param {number} amount
+ * @param {string} currency - code ('EUR') ou symbole ('€')
+ */
+export const formatMoney = (amount, currency = 'EUR') => {
+  const value = Number(amount);
+  const safe = Number.isFinite(value) ? value : 0;
+  const symbol = CURRENCY_SYMBOLS[currency] || currency || '€';
+  return `${safe.toFixed(2)} ${symbol}`;
+};
+
 /**
  * Retourne la couleur d'un statut
  */

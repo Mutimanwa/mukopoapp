@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
 import { downloadCsv, toCsvRows } from '../../utils/exportCsv';
+import { formatMoney } from '../../utils/dataHelpers';
 
 const getCategoryIcon = (category) => {
   switch (category?.toLowerCase()) {
@@ -191,7 +192,7 @@ export default function Expenses() {
                         <span className="text-[#FF6B2C]"><IconComponent size={15} /></span>
                         {exp.category}
                       </td>
-                      <td className="py-4 text-right font-mono font-bold text-sm text-white">{exp.amount.toFixed(2)} {exp.currency}</td>
+                      <td className="py-4 text-right font-mono font-bold text-sm text-white">{formatMoney(exp.amount, exp.currency)}</td>
                       <td className="py-4 text-right">
                         <span className={`px-3 py-1 rounded-full text-[10px] font-medium border ${exp.status === 'Approuvée' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
                           exp.status === 'En attente' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :

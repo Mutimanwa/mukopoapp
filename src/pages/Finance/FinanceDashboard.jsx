@@ -4,6 +4,7 @@ import { Landmark, AlertCircle, CheckCircle2, ArrowRight, Activity, Loader2, Ale
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function FinanceDashboard() {
   const navigate = useNavigate();
@@ -77,7 +78,7 @@ export default function FinanceDashboard() {
           name: exp.userId?.name || 'Inconnu',
           date: new Date(exp.updatedAt || exp.date).toLocaleDateString('fr-FR'),
           method: 'Virement',
-          amount: `${(exp.amount || 0).toFixed(2)} ${exp.currency || '€'}`
+          amount: formatMoney(exp.amount, exp.currency)
         }));
         setRecentPayouts(recent);
 

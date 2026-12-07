@@ -1,11 +1,20 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Lock, Eye } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import apiClient from '../../services/api';
 import Input from '../../components/UI/Input';
+import { useAuth } from '../../context/AuthContext';
 
 export default function Register() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  // Un utilisateur déjà connecté n'a pas besoin de s'inscrire
+  useEffect(() => {
+    if (user) {
+      navigate('/', { replace: true });
+    }
+  }, [user, navigate]);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
