@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Calendar, Filter, Download, Printer, Utensils, Train, Hotel, ShoppingBag, Fuel, Loader2, AlertTriangle } from 'lucide-react';
+import { Download, Printer, Utensils, Train, Hotel, ShoppingBag, Fuel, Loader2, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
+import { downloadCsv, toCsvRows } from '../../utils/exportCsv';
 
 const getCategoryIcon = (category) => {
   switch (category?.toLowerCase()) {
@@ -21,11 +22,12 @@ export default function Expenses() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pagination, setPagination] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('Toutes');
 
   useEffect(() => {
     const fetchExpenses = async () => {
       try {
-        const { data } = await apiClient.get('/expenses/myexpenses');
+        const { data } = await apiClient.get('/expenses/myexpenses?limit=1000');
         const expensesData = extractData(data);
         setExpenses(expensesData);
         
@@ -48,6 +50,27 @@ export default function Expenses() {
 
   const totalAmount = expenses.reduce((acc, exp) => acc + (exp.amount || 0), 0);
   const pendingTotal = expenses.filter(e => e.status === 'En attente').reduce((sum, e) => sum + (e.amount || 0), 0);
+
+  // Filtrage fonctionnel par statut
+  const visibleExpenses = statusFilter === 'Toutes'
+    ? expenses
+    : expenses.filter(e => (e.status || 'En attente') === statusFilter);
+
+  const handleExportCsv = () => {
+    downloadCsv(
+      `mes-notes-de-frais-${new Date().toISOString().slice(0, 10)}.csv`,
+      toCsvRows(expenses, [
+        { key: '_id', label: 'Référence', map: (e) => `NDF-${String(e._id).slice(-6).toUpperCase()}` },
+        { key: 'date', label: 'Date', map: (e) => new Date(e.date).toLocaleDateString('fr-FR') },
+        { key: 'category', label: 'Catégorie' },
+        { key: 'amount', label: 'Montant', map: (e) => (Number(e.amount) || 0).toFixed(2) },
+        { key: 'currency', label: 'Devise' },
+        { key: 'status', label: 'Statut' },
+        { key: 'project', label: 'Projet', map: (e) => e.project || '' },
+        { key: 'description', label: 'Description' },
+      ])
+    );
+  };
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -93,18 +116,36 @@ export default function Expenses() {
       <div className="bg-[#111C2E] border border-slate-800/80 rounded-2xl p-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <button className="bg-[#1A263B] text-slate-300 text-xs px-4 py-2.5 rounded-xl border border-slate-800 flex items-center gap-2 hover:text-white">
-              <Calendar size={14} /> Toutes
-            </button>
-            <button className="bg-[#1A263B] text-slate-300 text-xs px-4 py-2.5 rounded-xl border border-slate-800 flex items-center gap-2 hover:text-white">
-              <Filter size={14} /> Filtrer
-            </button>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="bg-[#1A263B] text-slate-300 text-xs px-4 py-2.5 rounded-xl border border-slate-800 outline-none focus:border-[#FF6B2C]/50 cursor-pointer"
+            >
+              <option value="Toutes">Tous les statuts</option>
+              <option value="En attente">En attente</option>
+              <option value="Approuvée">Approuvée</option>
+              <option value="Rejeté">Rejeté</option>
+              <option value="Payé">Payé</option>
+            </select>
+            {statusFilter !== 'Toutes' && (
+              <span className="text-[10px] font-mono text-[#FF6B2C] bg-[#FF6B2C]/10 border border-[#FF6B2C]/20 px-2.5 py-1.5 rounded-lg">
+                {visibleExpenses.length} résultat{visibleExpenses.length > 1 ? 's' : ''}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            <button className="p-2.5 bg-[#1A263B] border border-slate-800 rounded-xl text-slate-400 hover:text-white transition-colors">
+            <button
+              onClick={handleExportCsv}
+              title="Exporter en CSV"
+              className="p-2.5 bg-[#1A263B] border border-slate-800 rounded-xl text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
               <Download size={16} />
             </button>
-            <button className="p-2.5 bg-[#1A263B] border border-slate-800 rounded-xl text-slate-400 hover:text-white transition-colors">
+            <button
+              onClick={() => window.print()}
+              title="Imprimer"
+              className="p-2.5 bg-[#1A263B] border border-slate-800 rounded-xl text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
               <Printer size={16} />
             </button>
           </div>
@@ -134,12 +175,14 @@ export default function Expenses() {
                     <AlertTriangle className="inline-block mr-2" size={16} /> {error}
                   </td>
                 </tr>
-              ) : expenses.length === 0 ? (
+              ) : visibleExpenses.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="py-8 text-center text-slate-500">Aucune dépense.</td>
+                  <td colSpan="5" className="py-8 text-center text-slate-500">
+                    {statusFilter === 'Toutes' ? 'Aucune dépense.' : `Aucune dépense au statut « ${statusFilter} ».`}
+                  </td>
                 </tr>
               ) : (
-                expenses.map((exp) => {
+                visibleExpenses.map((exp) => {
                   const IconComponent = getCategoryIcon(exp.category);
                   return (
                     <tr key={exp._id} className="hover:bg-[#0B131F]/30 transition-colors">
@@ -176,7 +219,7 @@ export default function Expenses() {
 
         {pagination && (
           <div className="flex items-center justify-between pt-4 border-t border-slate-800/80 text-xs text-slate-500">
-            <div>Affichage de 1-{pagination.total} sur {pagination.total} transactions</div>
+            <div>Affichage de {visibleExpenses.length} note{visibleExpenses.length > 1 ? 's' : ''} sur {pagination.total} au total</div>
           </div>
         )}
       </div>

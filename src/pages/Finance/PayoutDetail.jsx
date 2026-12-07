@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Landmark, DollarSign, Calendar, FileText, User, Loader2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Landmark, Calendar, User, Loader2, AlertTriangle } from 'lucide-react';
 import Input from '../../components/UI/Input';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
@@ -15,11 +15,13 @@ export default function PayoutDetail() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState(null);
+  const [paymentReference, setPaymentReference] = useState('');
+  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
 
   useEffect(() => {
     const fetchUserPayouts = async () => {
       try {
-        const { data } = await apiClient.get('/expenses');
+        const { data } = await apiClient.get(`/expenses?status=Approuvée&userId=${id}&limit=1000`);
         // Extraire les données correctement avec extractData
         const expensesData = extractData(data);
         
@@ -31,10 +33,8 @@ export default function PayoutDetail() {
           return;
         }
 
-        // Filtre les dépenses approuvées de l'utilisateur concerné
-        const userExpenses = expensesData.filter(e => 
-          e.status === 'Approuvée' && (e.userId?._id === id || e.userId === id)
-        );
+        // Les dépenses approuvées de l'utilisateur sont filtrées côté API
+        const userExpenses = expensesData.filter(e => e.status === 'Approuvée');
 
         if (userExpenses.length === 0) {
           setError("Aucun versement en attente pour cet utilisateur.");
@@ -55,7 +55,7 @@ export default function PayoutDetail() {
             bank: 'Interbank Burundi (IBB)',
             iban: 'BI76 0000 0000 0000 0000 0000 00'
           });
-        } catch (userErr) {
+        } catch {
           // Fallback si l'utilisateur n'est pas trouvé
           setEmployeeInfo({
             name: userExpenses[0].userId?.name || 'Inconnu',
@@ -80,16 +80,18 @@ export default function PayoutDetail() {
       alert('Aucune dépense à payer.');
       return;
     }
-    
+
     setProcessing(true);
     try {
+      const reference = paymentReference.trim() || 'Référence non renseignée';
+      const comment = `Remboursement traité par Finance — Réf: ${reference} le ${paymentDate}`;
       await Promise.all(expenses.map(exp =>
-        apiClient.put(`/expenses/${exp._id}/status`, { 
-          status: 'Payé', 
-          comment: 'Remboursement traité par Finance' 
+        apiClient.put(`/expenses/${exp._id}/status`, {
+          status: 'Payé',
+          comment
         })
       ));
-      navigate('/finance/traiter');
+      navigate('/finance/historique');
     } catch (err) {
       console.error("Erreur de paiement", err);
       alert(err.response?.data?.message || "Une erreur est survenue lors du paiement.");
@@ -204,14 +206,17 @@ export default function PayoutDetail() {
             type="text"
             placeholder="Ex: TR-9023411-MUKO"
             icon={Landmark}
+            value={paymentReference}
+            onChange={(e) => setPaymentReference(e.target.value)}
             required
           />
 
           <Input
             label="Date valeur comptable"
             type="date"
-            defaultValue={new Date().toISOString().split('T')[0]}
             icon={Calendar}
+            value={paymentDate}
+            onChange={(e) => setPaymentDate(e.target.value)}
             required
           />
 

@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Auth/Login';
+import Register from './pages/Auth/Register';
 
 // Pages Employé
 import Dashboard from './pages/Employe/Dashboard';
@@ -40,6 +41,10 @@ import AuditLogs from './pages/Admin/AuditLogs';
 import Settings from './pages/Settings';
 import Reports from './pages/Reports';
 
+const MANAGER_ROLES = ['Manager', 'Admin'];
+const FINANCE_ROLES = ['Finance', 'Admin'];
+const ADMIN_ROLES = ['Admin'];
+
 function DashboardRouter() {
   const { user } = useAuth();
   const role = user?.role?.toLowerCase();
@@ -62,17 +67,17 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/connexion" element={<Login />} />
+          <Route path="/inscription" element={<Register />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               {/* Dashboard - Point d'entrée selon le rôle */}
               <Route index element={<DashboardRouter />} />
-              
-              {/* Routes communes */}
-              <Route path="profil" element={<Settings />} />
-              <Route path="equipe/rapports" element={<Reports />} />
 
-              {/* Routes Employé */}
+              {/* Routes communes (tous les rôles) */}
+              <Route path="profil" element={<Settings />} />
+
+              {/* Routes Employé (tous les rôles peuvent gérer leurs propres notes) */}
               <Route path="mes-notes" element={<Expenses />} />
               <Route path="nouvelle-note" element={<NewExpense />} />
               <Route path="note-detail/:id" element={<ExpenseDetail />} />
@@ -81,24 +86,31 @@ export default function App() {
               <Route path="mes-remboursements" element={<RefundDetail />} />
 
               {/* Routes Manager */}
-              <Route path="validation/attente" element={<PendingExpenses />} />
-              <Route path="validation/detail/:id" element={<ApprovalDetail />} />
-              <Route path="validation/historique" element={<ValidationHistory />} />
-              <Route path="equipe/collaborateurs" element={<TeamList />} />
-              <Route path="equipe/collaborateur/:id" element={<TeamMemberDetail />} />
+              <Route element={<ProtectedRoute allowedRoles={MANAGER_ROLES} />}>
+                <Route path="equipe/rapports" element={<Reports />} />
+                <Route path="validation/attente" element={<PendingExpenses />} />
+                <Route path="validation/detail/:id" element={<ApprovalDetail />} />
+                <Route path="validation/historique" element={<ValidationHistory />} />
+                <Route path="equipe/collaborateurs" element={<TeamList />} />
+                <Route path="equipe/collaborateur/:id" element={<TeamMemberDetail />} />
+              </Route>
 
               {/* Routes Finance */}
-              <Route path="finance/traiter" element={<PendingPayouts />} />
-              <Route path="finance/payer/:id" element={<PayoutDetail />} />
-              <Route path="finance/historique" element={<PayoutHistory />} />
-              <Route path="finance/controle" element={<AuditingExpenses />} />
-              <Route path="finance/rapports" element={<ExpenseReports />} />
+              <Route element={<ProtectedRoute allowedRoles={FINANCE_ROLES} />}>
+                <Route path="finance/traiter" element={<PendingPayouts />} />
+                <Route path="finance/payer/:id" element={<PayoutDetail />} />
+                <Route path="finance/historique" element={<PayoutHistory />} />
+                <Route path="finance/controle" element={<AuditingExpenses />} />
+                <Route path="finance/rapports" element={<ExpenseReports />} />
+              </Route>
 
               {/* Routes Admin */}
-              <Route path="admin/utilisateurs" element={<UserManagement />} />
-              <Route path="admin/utilisateurs/creer" element={<UserForm />} />
-              <Route path="admin/utilisateurs/modifier/:id" element={<UserForm />} />
-              <Route path="admin/audit" element={<AuditLogs />} />
+              <Route element={<ProtectedRoute allowedRoles={ADMIN_ROLES} />}>
+                <Route path="admin/utilisateurs" element={<UserManagement />} />
+                <Route path="admin/utilisateurs/creer" element={<UserForm />} />
+                <Route path="admin/utilisateurs/modifier/:id" element={<UserForm />} />
+                <Route path="admin/audit" element={<AuditLogs />} />
+              </Route>
 
               {/* Redirection 404 */}
               <Route path="*" element={<Navigate to="/" replace />} />

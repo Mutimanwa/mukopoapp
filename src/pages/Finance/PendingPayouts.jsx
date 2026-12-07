@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Search, Landmark, Clock, FileText, CheckCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { CreditCard, Search, Landmark, Clock, Loader2, AlertTriangle } from 'lucide-react';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
 
@@ -14,7 +14,7 @@ export default function PendingPayouts() {
   useEffect(() => {
     const fetchPayouts = async () => {
       try {
-        const { data } = await apiClient.get('/expenses');
+        const { data } = await apiClient.get('/expenses?status=Approuvée&limit=1000');
         // Extraire les données correctement
         const expenses = extractData(data);
         

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Users, Server, Activity, ShieldAlert, ArrowRight, Database, RefreshCw, Trash2, Cpu, Loader2, AlertTriangle } from 'lucide-react';
+import { Users, Server, Activity, ShieldAlert, ArrowRight, Database, RefreshCw, Trash2, Cpu, Loader2, AlertTriangle } from 'lucide-react';
 import apiClient from '../../services/api';
+import { extractData } from '../../utils/dataHelpers';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function AdminDashboard() {
     paidExpenses: 0
   });
   const [users, setUsers] = useState([]);
+  const [expensesList, setExpensesList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [backupStatus, setBackupStatus] = useState('Dernière sauvegarde : Aujourd\'hui 04:00');
@@ -27,13 +29,10 @@ export default function AdminDashboard() {
         const usersRes = await apiClient.get('/users');
         setUsers(usersRes.data);
 
-       // Récupérer les dépenses
-        const expensesRes = await apiClient.get('/expenses');
-        // S'assurer que expenses est un tableau
-        const expensesData = Array.isArray(expensesRes.data) ? expensesRes.data : [];
-        
-        // Si les données sont paginées, chercher dans la propriété appropriée
-        const expenses = expensesData.expenses || expensesData;
+        // Récupérer les dépenses (réponse paginée gérée par extractData)
+        const expensesRes = await apiClient.get('/expenses?limit=1000');
+        const expenses = extractData(expensesRes.data);
+        setExpensesList(expenses);
 
         // Calculer les statistiques
         const totalAmount = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
@@ -53,7 +52,7 @@ export default function AdminDashboard() {
         });
       } catch (err) {
         console.error(err);
-        setError("Impossible de charger les données.");
+        setError(err.response?.data?.message || "Impossible de charger les données.");
       } finally {
         setLoading(false);
       }
@@ -61,26 +60,53 @@ export default function AdminDashboard() {
     fetchData();
   }, []);
 
+  // Vraie sauvegarde : export JSON des utilisateurs + dépenses
   const handleBackup = () => {
     setIsBackingUp(true);
     setBackupStatus('Sauvegarde en cours...');
-    setTimeout(() => {
+    try {
+      const backup = {
+        generatedAt: new Date().toISOString(),
+        application: 'MukopoApp',
+        users, // l'API exclut déjà le champ password
+        expenses: expensesList,
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `mukopoapp-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setBackupStatus(`Sauvegarde exportée à ${new Date().toLocaleTimeString()}`);
+    } catch {
+      setBackupStatus('Échec de la sauvegarde.');
+      alert('Erreur lors de la sauvegarde.');
+    } finally {
       setIsBackingUp(false);
-      setBackupStatus(`Sauvegarde réussie ! à ${new Date().toLocaleTimeString()}`);
-    }, 2000);
+    }
   };
 
-  const handleClearCache = async () => {
-    if (!window.confirm('Vider les caches et logs système ?')) return;
+  // Nettoyage réel des données locales non-authentifiées (préférences, brouillons...)
+  const handleClearCache = () => {
+    if (!window.confirm('Vider les données locales non authentifiées (préférences, brouillons) ?')) return;
     try {
-      // Simuler un nettoyage
-      setBackupStatus('Nettoyage des caches en cours...');
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      setBackupStatus('Caches vidés avec succès !');
-      setTimeout(() => {
-        setBackupStatus(`Dernier nettoyage : ${new Date().toLocaleString()}`);
-      }, 2000);
-    } catch (error) {
+      const keep = ['token', 'userInfo'];
+      const removed = [];
+      Object.keys(localStorage).forEach((key) => {
+        if (!keep.includes(key)) {
+          removed.push(key);
+          localStorage.removeItem(key);
+        }
+      });
+      setBackupStatus(
+        removed.length > 0
+          ? `Caches locaux vidés (${removed.length} clé${removed.length > 1 ? 's' : ''}) — ${new Date().toLocaleTimeString()}`
+          : 'Aucun cache local à vider.'
+      );
+    } catch {
       alert('Erreur lors du nettoyage des caches.');
     }
   };

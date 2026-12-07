@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckSquare, AlertCircle, Clock, TrendingUp, ArrowRight, Loader2 } from 'lucide-react';
+import { CheckSquare, AlertCircle, Clock, TrendingUp, ArrowRight, Loader2, AlertTriangle } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
@@ -16,7 +16,7 @@ export default function ManagerDashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data } = await apiClient.get('/expenses');
+        const { data } = await apiClient.get('/expenses?limit=1000');
         // Extraire les données correctement avec extractData
         const expenses = extractData(data);
         

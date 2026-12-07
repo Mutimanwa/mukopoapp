@@ -140,11 +140,17 @@ export const formatDateTime = (date, locale = 'fr-FR') => {
  * Formatte un montant en devise
  */
 export const formatCurrency = (amount, currency = '€', locale = 'fr-FR') => {
-  if (amount === undefined || amount === null) return `0.00 ${currency}`;
+  if (amount === undefined || amount === null) return `0,00 ${currency}`;
+  const value = Number(amount);
+  if (Number.isNaN(value)) return `0,00 ${currency}`;
   try {
-    return `${parseFloat(amount).toFixed(2)} ${currency}`;
+    const formatted = value.toLocaleString(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${formatted} ${currency}`;
   } catch {
-    return `0.00 ${currency}`;
+    return `${value.toFixed(2)} ${currency}`;
   }
 };
 

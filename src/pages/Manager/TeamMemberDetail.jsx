@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, User, BarChart, FileText, CheckCircle2, AlertCircle, Clock, Mail, Briefcase, Calendar, DollarSign, Loader2 } from 'lucide-react';
+import { ArrowLeft, BarChart, FileText, AlertCircle, Mail, Briefcase, Loader2 } from 'lucide-react';
 import { BarChart as RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import apiClient from '../../services/api';
 
@@ -19,10 +19,9 @@ export default function TeamMemberDetail() {
         const userRes = await apiClient.get(`/users/${id}`);
         setMember(userRes.data);
 
-        // Récupérer toutes les dépenses
-        const expRes = await apiClient.get('/expenses');
-        // Filtrer les dépenses de cet utilisateur
-        const userExpenses = expRes.data.filter(e => e.userId?._id === id || e.userId === id);
+        // Récupérer les dépenses de cet utilisateur (filtre côté API)
+        const expRes = await apiClient.get(`/expenses?userId=${id}&limit=1000`);
+        const userExpenses = Array.isArray(expRes.data?.expenses) ? expRes.data.expenses : [];
         setExpenses(userExpenses);
       } catch (err) {
         console.error(err);

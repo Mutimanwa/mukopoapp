@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Landmark, Search, Download, FileText, CheckCircle2, ChevronRight, Loader2, AlertTriangle } from 'lucide-react';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
+import { downloadCsv, toCsvRows } from '../../utils/exportCsv';
 
 export default function PayoutHistory() {
   const [search, setSearch] = useState('');
@@ -12,7 +13,7 @@ export default function PayoutHistory() {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        const { data } = await apiClient.get('/expenses?status=Payé');
+        const { data } = await apiClient.get('/expenses?status=Payé&limit=1000');
         // Extraire les données correctement
         const expenses = extractData(data);
         
@@ -55,6 +56,32 @@ export default function PayoutHistory() {
   // Compter les éléments valides
   const validHistoryCount = Array.isArray(filteredHistory) ? filteredHistory.length : 0;
 
+  // Date du dernier décaissement (dynamique, pas de valeur codée en dur)
+  const lastPaymentDate = (() => {
+    if (!Array.isArray(history) || history.length === 0) return '—';
+    const latest = history.reduce((max, item) => {
+      const d = new Date(item.updatedAt || item.date || 0);
+      return d > max ? d : max;
+    }, new Date(0));
+    return latest.getTime() > 0
+      ? latest.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+      : '—';
+  })();
+
+  const handleExportCsv = () => {
+    downloadCsv(
+      `historique-decaissements-${new Date().toISOString().slice(0, 10)}.csv`,
+      toCsvRows(filteredHistory, [
+        { key: '_id', label: 'Référence', map: (i) => `REM-${String(i._id).slice(-6).toUpperCase()}` },
+        { key: 'name', label: 'Salarié', map: (i) => i.userId?.name || 'Inconnu' },
+        { key: 'updatedAt', label: 'Date paiement', map: (i) => (i.updatedAt ? new Date(i.updatedAt).toLocaleDateString('fr-FR') : '') },
+        { key: 'category', label: 'Catégorie' },
+        { key: 'amount', label: 'Montant', map: (i) => (Number(i.amount) || 0).toFixed(2) },
+        { key: 'currency', label: 'Devise' },
+      ])
+    );
+  };
+
   return (
     <div className="space-y-8 animate-fade-in">
       {/* En-tête */}
@@ -65,10 +92,17 @@ export default function PayoutHistory() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button className="bg-[#1A263B] border border-slate-800 text-slate-300 hover:text-white text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer">
+          <button
+            onClick={handleExportCsv}
+            className="bg-[#1A263B] border border-slate-800 text-slate-300 hover:text-white text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
             <Download size={14} /> Exporter en CSV
           </button>
-          <button className="bg-[#1A263B] border border-slate-800 text-slate-300 hover:text-white text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer">
+          <button
+            onClick={() => window.print()}
+            title="Imprimer / enregistrer en PDF"
+            className="bg-[#1A263B] border border-slate-800 text-slate-300 hover:text-white text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
             <FileText size={14} /> Exporter en PDF
           </button>
         </div>
@@ -98,8 +132,10 @@ export default function PayoutHistory() {
 
         <div className="bg-[#111C2E] border border-slate-800/80 rounded-2xl p-5 flex items-center justify-between">
           <div className="space-y-1">
-            <span className="text-[10px] font-mono uppercase text-slate-500 font-bold tracking-wider">Méthode préférée</span>
-            <p className="text-xl font-black text-white font-mono">SEPA (92%)</p>
+            <span className="text-[10px] font-mono uppercase text-slate-500 font-bold tracking-wider">Dernier décaissement</span>
+            <p className="text-xl font-black text-white font-mono">
+              {loading ? '...' : lastPaymentDate}
+            </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/15 text-blue-400 flex items-center justify-center">
             <ChevronRight size={18} />

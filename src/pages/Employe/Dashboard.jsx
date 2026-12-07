@@ -15,7 +15,7 @@ export default function Dashboard() {
     const fetchData = async () => {
       try {
         // Récupérer toutes les dépenses de l'utilisateur
-        const { data } = await apiClient.get('/expenses/myexpenses');
+        const { data } = await apiClient.get('/expenses/myexpenses?limit=1000');
         // Extraire les données correctement avec extractData
         const expensesData = extractData(data);
         setExpenses(expensesData);

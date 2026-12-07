@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Building2, Lock, Eye } from 'lucide-react';
+import { User, Mail, Lock, Eye } from 'lucide-react';
 import { useState } from 'react';
 import apiClient from '../../services/api';
 import Input from '../../components/UI/Input';
@@ -9,7 +9,6 @@ export default function Register() {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [company, setCompany] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -103,15 +102,6 @@ export default function Register() {
                 required
               />
 
-              <Input 
-                label="Entreprise" 
-                type="text" 
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                placeholder="Nom de votre société" 
-                icon={Building2} 
-              />
-              
               <div className="relative">
                 <Input 
                   label="Mot de passe" 

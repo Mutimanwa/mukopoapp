@@ -12,7 +12,9 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
-      match: [/.+@.+\..+/, 'Veuillez entrer une adresse email valide'],
+      lowercase: true,
+      trim: true,
+      match: [/.+@.+\.+/, 'Veuillez entrer une adresse email valide'],
     },
 
     password: {
@@ -34,6 +36,13 @@ const userSchema = new mongoose.Schema(
     managerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
+    },
+
+    notifications: {
+      weeklyReports: { type: Boolean, default: true },
+      thresholdAlerts: { type: Boolean, default: true },
+      refundRequests: { type: Boolean, default: true },
+      expenseApprovals: { type: Boolean, default: false },
     },
   },
   {

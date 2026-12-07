@@ -12,6 +12,15 @@ dist
 dist-ssr
 *.local
 
+# Environnement & secrets
+.env
+.env.*
+backend/.env
+
+# Fichiers téléversés (justificatifs)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

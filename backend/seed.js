@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -22,15 +21,21 @@ const importData = async () => {
         await User.deleteMany();
         console.log('🗑️ Collection users vidée...');
 
-        // insertMany va déclencher le hook pre('save') pour chaque utilisateur
-        const createdUsers = await User.insertMany(users);
-        
+        // IMPORTANT : User.create déclenche le hook pre('save') qui hash le mot de passe.
+        // insertMany ne déclenche PAS ce hook (les mots de passe resteraient en clair).
+        const createdUsers = [];
+        for (const userData of users) {
+            const user = await User.create(userData);
+            createdUsers.push(user);
+        }
+
         console.log(`✅ ${createdUsers.length} utilisateurs importés avec succès !`);
         console.log('📋 Liste des utilisateurs créés:');
         createdUsers.forEach(user => {
             console.log(`   - ${user.name} (${user.email}) [${user.role}]`);
         });
-        
+        console.log('🔑 Mot de passe commun : password123');
+
         process.exit();
     } catch (error) {
         console.error(`❌ Erreur lors de l'importation: ${error.message}`);

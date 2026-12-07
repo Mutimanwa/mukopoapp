@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, X, FileText, Loader2, AlertTriangle, User, Calendar, DollarSign, Briefcase, MessageSquare } from 'lucide-react';
 import apiClient from '../../services/api';
-import { extractData } from '../../utils/dataHelpers';
 
 export default function ApprovalDetail() {
   const navigate = useNavigate();
@@ -16,24 +15,8 @@ export default function ApprovalDetail() {
   useEffect(() => {
     const fetchExpense = async () => {
       try {
-        const { data } = await apiClient.get('/expenses');
-        // Extraire les données correctement avec extractData
-        const expenses = extractData(data);
-        
-        // Vérifier que c'est un tableau
-        if (!Array.isArray(expenses)) {
-          console.error('Les dépenses ne sont pas un tableau:', expenses);
-          setError("Format de données invalide.");
-          setLoading(false);
-          return;
-        }
-
-        const found = expenses.find(e => e._id === id);
-        if (found) {
-          setExpense(found);
-        } else {
-          setError("Dépense introuvable");
-        }
+        const { data } = await apiClient.get(`/expenses/${id}`);
+        setExpense(data);
       } catch (err) {
         console.error('Erreur fetchExpense:', err);
         setError(err.response?.data?.message || "Impossible de charger les détails");
@@ -170,9 +153,14 @@ export default function ApprovalDetail() {
                   <p className="text-[10px] font-mono text-slate-500">PDF / Image</p>
                 </div>
               </div>
-              <button className="text-[11px] font-bold text-[#FF6B2C] hover:underline cursor-pointer">
+              <a
+                href={expense.receiptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-bold text-[#FF6B2C] hover:underline cursor-pointer"
+              >
                 Voir
-              </button>
+              </a>
             </div>
           )}
 

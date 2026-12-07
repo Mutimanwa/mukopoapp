@@ -106,9 +106,14 @@ export default function ReceiptsGallery() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-800/40">
-                  <button className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-white bg-[#0B131F]/60 py-2 rounded-lg border border-slate-800/60 transition-colors cursor-pointer">
+                  <a
+                    href={file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-white bg-[#0B131F]/60 py-2 rounded-lg border border-slate-800/60 transition-colors cursor-pointer"
+                  >
                     <Eye size={12} /> Aperçu
-                  </button>
+                  </a>
                   <a
                     href={file.url}
                     target="_blank"

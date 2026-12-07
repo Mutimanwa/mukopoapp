@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   LayoutDashboard, FileText, PlusCircle, FolderOpen, CreditCard,
   CheckSquare, Users, BarChart3, ShieldAlert, Settings,
-  History, Landmark, Layers, ShieldCheck, LogOut
+  History, Landmark, ShieldCheck, LogOut
 } from 'lucide-react';
 
 export default function Sidebar() {

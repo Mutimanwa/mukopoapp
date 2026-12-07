@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, User, Search, Clock, DollarSign, Calendar, Filter, Loader2, AlertTriangle, Users } from 'lucide-react';
+import { ArrowRight, Search, Clock, DollarSign, Loader2, AlertTriangle, Users } from 'lucide-react';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
 
@@ -15,7 +15,7 @@ export default function PendingExpenses() {
   useEffect(() => {
     const fetchExpenses = async () => {
       try {
-        const { data } = await apiClient.get('/expenses');
+        const { data } = await apiClient.get('/expenses?status=En attente&limit=1000');
         // Extraire les données correctement
         const expensesData = extractData(data);
         

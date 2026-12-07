@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { User, Lock, Bell, Shield, Save, CheckCircle, Loader2, AlertTriangle, Mail, Briefcase, LogOut } from 'lucide-react';
+import { User, Lock, Bell, Shield, Save, CheckCircle, Loader2, AlertTriangle, LogOut } from 'lucide-react';
 import Input from '../components/UI/Input';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../services/api';
 import { extractData } from '../utils/dataHelpers';
 
 export default function Settings() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const [activeTab, setActiveTab] = useState('profil');
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
@@ -49,6 +49,9 @@ export default function Settings() {
             team: userData.team || 'Non assigné',
             role: userData.role || user.role || 'Employe'
           });
+          if (userData.notifications) {
+            setNotifications((prev) => ({ ...prev, ...userData.notifications }));
+          }
         } catch (err) {
           console.error('Erreur chargement profil:', err);
           // Fallback sur les données du contexte
@@ -76,17 +79,15 @@ export default function Settings() {
         team: profile.team
       });
 
-      const updatedUserData = extractData(response.data);
-      
-      // Mettre à jour le contexte
-      const updatedUser = { 
-        ...user, 
+      const updatedUserData = response.data;
+
+      // Mettre à jour le contexte (persisté aussi dans le localStorage)
+      updateUser({
         name: updatedUserData.name || profile.name,
         email: updatedUserData.email || profile.email,
-        team: updatedUserData.team || profile.team
-      };
-      localStorage.setItem('userInfo', JSON.stringify(updatedUser));
-      
+        team: updatedUserData.team || profile.team,
+      });
+
       // Mettre à jour le state
       setProfile({
         ...profile,
@@ -338,7 +339,11 @@ export default function Settings() {
                   <p className="text-[11px] text-slate-400 leading-relaxed">
                     Ajoutez une couche de sécurité supplémentaire à votre compte.
                   </p>
-                  <button type="button" className="text-xs font-mono text-[#FF6B2C] hover:underline pt-1 block">
+                  <button
+                    type="button"
+                    onClick={() => alert("La validation en deux facteurs sera disponible dans une prochaine version.")}
+                    className="text-xs font-mono text-[#FF6B2C] hover:underline pt-1 block cursor-pointer"
+                  >
                     Activer le 2FA →
                   </button>
                 </div>

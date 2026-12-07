@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Edit3, CheckCircle2, Circle, Loader2, AlertTriangle, XCircle, Calendar, DollarSign, Briefcase, FileText } from 'lucide-react';
 import apiClient from '../../services/api';
-import { extractData } from '../../utils/dataHelpers';
 
 const STATUS_STEPS = {
   'En attente': { step: 1, label: 'En attente de validation', color: 'text-amber-400' },
@@ -21,17 +20,11 @@ export default function ExpenseDetail() {
   useEffect(() => {
     const fetchExpense = async () => {
       try {
-        const { data } = await apiClient.get('/expenses/myexpenses');
-        const expenses = extractData(data);
-        const found = expenses.find(e => e._id === id);
-        if (found) {
-          setExpense(found);
-        } else {
-          setError("Note de frais introuvable.");
-        }
+        const { data } = await apiClient.get(`/expenses/${id}`);
+        setExpense(data);
       } catch (err) {
         console.error(err);
-        setError("Erreur lors du chargement des détails.");
+        setError(err.response?.data?.message || "Note de frais introuvable.");
       } finally {
         setLoading(false);
       }
@@ -168,9 +161,14 @@ export default function ExpenseDetail() {
 
           {expense.receiptUrl && (
             <div className="pt-4 border-t border-slate-800/40">
-              <button className="w-full bg-[#1A263B] hover:bg-opacity-80 text-white text-xs font-semibold py-2.5 rounded-xl border border-slate-800 transition-all cursor-pointer">
+              <a
+                href={expense.receiptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full bg-[#1A263B] hover:bg-[#0B131F] text-white text-xs font-semibold py-2.5 rounded-xl border border-slate-800 transition-all cursor-pointer text-center"
+              >
                 📎 Voir le justificatif
-              </button>
+              </a>
             </div>
           )}
         </div>

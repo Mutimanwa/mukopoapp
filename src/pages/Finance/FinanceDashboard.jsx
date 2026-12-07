@@ -22,7 +22,7 @@ export default function FinanceDashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data } = await apiClient.get('/expenses');
+        const { data } = await apiClient.get('/expenses?limit=1000');
         const expenses = extractData(data);
 
         if (!Array.isArray(expenses)) {
