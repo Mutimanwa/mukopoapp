@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Save, Trash2, ArrowLeft, Loader2, AlertTriangle } from 'lucide-react';
 import Input from '../../components/UI/Input';
 import apiClient from '../../services/api';
-import { extractData } from '../../utils/dataHelpers';
 
 export default function EditExpense() {
   const navigate = useNavigate();
@@ -24,24 +23,18 @@ export default function EditExpense() {
   useEffect(() => {
     const fetchExpense = async () => {
       try {
-        const { data } = await apiClient.get('/expenses/myexpenses');
-        const expenses = extractData(data);
-        const found = expenses.find(e => e._id === id);
-        if (found) {
-          setForm({
-            amount: found.amount || '',
-            category: found.category || '',
-            date: found.date ? new Date(found.date).toISOString().split('T')[0] : '',
-            description: found.description || '',
-            project: found.project || '',
-            currency: found.currency || 'EUR',
-          });
-        } else {
-          setError("Note introuvable.");
-        }
+        const { data } = await apiClient.get(`/expenses/${id}`);
+        setForm({
+          amount: data.amount || '',
+          category: data.category || '',
+          date: data.date ? new Date(data.date).toISOString().split('T')[0] : '',
+          description: data.description || '',
+          project: data.project || '',
+          currency: data.currency || 'EUR',
+        });
       } catch (err) {
         console.error(err);
-        setError("Erreur lors du chargement.");
+        setError(err.response?.data?.message || "Erreur lors du chargement.");
       } finally {
         setLoading(false);
       }

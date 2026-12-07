@@ -80,12 +80,13 @@ export default function UserForm() {
       if (id) {
         await apiClient.put(`/users/${id}`, { name, email, role, team });
       } else {
-        await apiClient.post('/auth/register', { 
-          name, 
-          email, 
-          password: password || 'password123', 
+        // Création réservée aux Admins (endpoint protégé /api/users)
+        await apiClient.post('/users', {
+          name,
+          email,
+          password: password || 'password123',
           role,
-          team 
+          team
         });
       }
       navigate('/admin/utilisateurs');

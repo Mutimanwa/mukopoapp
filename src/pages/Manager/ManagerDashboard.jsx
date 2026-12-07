@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckSquare, AlertCircle, Clock, TrendingUp, ArrowRight, Loader2 } from 'lucide-react';
+import { CheckSquare, AlertCircle, Clock, TrendingUp, ArrowRight, Loader2, AlertTriangle } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function ManagerDashboard() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ export default function ManagerDashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data } = await apiClient.get('/expenses');
+        const { data } = await apiClient.get('/expenses?limit=1000');
         // Extraire les données correctement avec extractData
         const expenses = extractData(data);
         
@@ -188,7 +189,7 @@ export default function ManagerDashboard() {
                       </span>
                     </td>
                     <td className="py-3 text-right font-bold font-mono text-white">
-                      {(row.amount || 0).toFixed(2)} {row.currency || '€'}
+                      {formatMoney(row.amount, row.currency)}
                     </td>
                     <td className="py-3 text-right">
                       <button

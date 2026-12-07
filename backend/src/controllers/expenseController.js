@@ -1,6 +1,15 @@
 import Expense from '../models/Expense.js';
 import AuditLog from '../models/AuditLog.js';
 
+const VALID_STATUSES = ['En attente', 'Approuvée', 'Rejeté', 'Payé'];
+const MAX_LIMIT = 1000;
+
+const parsePagination = (query) => {
+    const page = Math.max(parseInt(query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(query.limit, 10) || 10, 1), MAX_LIMIT);
+    return { page, limit, skip: (page - 1) * limit };
+};
+
 // @desc    Create new expense
 // @route   POST /api/expenses
 // @access  Private
@@ -8,8 +17,10 @@ const createExpense = async (req, res) => {
     try {
         const { amount, currency, category, date, receiptUrl, description, project } = req.body;
 
+        const numericAmount = Number(amount);
+
         // Validations
-        if (!amount || amount <= 0) {
+        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
             return res.status(400).json({ message: 'Le montant doit être positif' });
         }
         if (!category) {
@@ -21,7 +32,7 @@ const createExpense = async (req, res) => {
 
         const expense = new Expense({
             userId: req.user._id,
-            amount,
+            amount: numericAmount,
             currency: currency || 'EUR',
             category,
             date,
@@ -36,7 +47,7 @@ const createExpense = async (req, res) => {
         await AuditLog.create({
             action: 'CREATE_EXPENSE',
             userId: req.user._id,
-            details: `Création de la dépense ${createdExpense._id} de ${amount}€`
+            details: `Création de la dépense ${createdExpense._id} de ${numericAmount} ${currency || 'EUR'}`
         });
 
         res.status(201).json({
@@ -53,9 +64,7 @@ const createExpense = async (req, res) => {
 // @access  Private
 const getMyExpenses = async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const expenses = await Expense.find({ userId: req.user._id })
             .sort({ createdAt: -1 })
@@ -67,6 +76,7 @@ const getMyExpenses = async (req, res) => {
         res.json({
             expenses,
             page,
+            limit,
             totalPages: Math.ceil(total / limit),
             total,
             currentPage: page
@@ -81,19 +91,17 @@ const getMyExpenses = async (req, res) => {
 // @access  Private/Admin/Finance/Manager
 const getExpenses = async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
-        const skip = (page - 1) * limit;
-        const status = req.query.status;
-        const category = req.query.category;
+        const { page, limit, skip } = parsePagination(req.query);
+        const { status, category, userId } = req.query;
 
         // Construction du filtre
-        let filter = {};
+        const filter = {};
         if (status) filter.status = status;
         if (category) filter.category = category;
+        if (userId) filter.userId = userId;
 
         const expenses = await Expense.find(filter)
-            .populate('userId', 'name email')
+            .populate('userId', 'name email role team')
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit);
@@ -103,6 +111,7 @@ const getExpenses = async (req, res) => {
         res.json({
             expenses,
             page,
+            limit,
             totalPages: Math.ceil(total / limit),
             total,
             currentPage: page
@@ -112,15 +121,50 @@ const getExpenses = async (req, res) => {
     }
 };
 
+// @desc    Get single expense (owner or privileged role)
+// @route   GET /api/expenses/:id
+// @access  Private
+const getExpenseById = async (req, res) => {
+    try {
+        const expense = await Expense.findById(req.params.id)
+            .populate('userId', 'name email role team')
+            .populate('history.updatedBy', 'name email role');
+
+        if (!expense) {
+            return res.status(404).json({ message: 'Dépense non trouvée' });
+        }
+
+        const isOwner = expense.userId && expense.userId._id
+            ? expense.userId._id.toString() === req.user._id.toString()
+            : expense.userId?.toString() === req.user._id.toString();
+        const isPrivileged = ['Admin', 'Finance', 'Manager'].includes(req.user.role);
+
+        if (!isOwner && !isPrivileged) {
+            return res.status(403).json({ message: 'Non autorisé' });
+        }
+
+        res.json(expense);
+    } catch (error) {
+        if (error.kind === 'ObjectId') {
+            return res.status(404).json({ message: 'Dépense non trouvée' });
+        }
+        res.status(500).json({ message: error.message });
+    }
+};
+
 // @desc    Update expense status
 // @route   PUT /api/expenses/:id/status
-// @access  Private
+// @access  Private (Admin, Finance, Manager)
 const updateExpenseStatus = async (req, res) => {
     try {
         const { status, comment } = req.body;
-        
+
         if (!status) {
             return res.status(400).json({ message: 'Le statut est requis' });
+        }
+
+        if (!VALID_STATUSES.includes(status)) {
+            return res.status(400).json({ message: `Statut invalide. Statuts autorisés : ${VALID_STATUSES.join(', ')}` });
         }
 
         const expense = await Expense.findById(req.params.id);
@@ -132,6 +176,22 @@ const updateExpenseStatus = async (req, res) => {
         // Ne pas permettre de modifier une dépense déjà payée
         if (expense.status === 'Payé') {
             return res.status(403).json({ message: 'Impossible de modifier une dépense déjà payée' });
+        }
+
+        // Règles de workflow :
+        // - "Payé" : réservé à Finance/Admin, uniquement depuis "Approuvée"
+        // - "Approuvée"/"Rejeté" : réservé à Manager/Admin (Finance peut corriger aussi)
+        if (status === 'Payé') {
+            if (!['Finance', 'Admin'].includes(req.user.role)) {
+                return res.status(403).json({ message: 'Seul Finance ou Admin peut marquer une dépense comme payée' });
+            }
+            if (expense.status !== 'Approuvée') {
+                return res.status(403).json({ message: 'Seule une dépense approuvée peut être payée' });
+            }
+        }
+
+        if (status !== 'Payé' && expense.status === status) {
+            return res.status(400).json({ message: `La dépense est déjà au statut "${status}"` });
         }
 
         const oldStatus = expense.status;
@@ -185,17 +245,18 @@ const updateExpense = async (req, res) => {
         }
 
         // Mise à jour conditionnelle
-        if (amount) {
-            if (amount <= 0) {
+        if (amount !== undefined) {
+            const numericAmount = Number(amount);
+            if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
                 return res.status(400).json({ message: 'Le montant doit être positif' });
             }
-            expense.amount = amount;
+            expense.amount = numericAmount;
         }
         if (currency) expense.currency = currency;
         if (category) expense.category = category;
         if (date) expense.date = date;
-        if (description) expense.description = description;
-        if (project) expense.project = project;
+        if (description !== undefined) expense.description = description;
+        if (project !== undefined) expense.project = project;
 
         const updated = await expense.save();
 
@@ -291,6 +352,7 @@ export {
     createExpense, 
     getMyExpenses, 
     getExpenses, 
+    getExpenseById,
     updateExpenseStatus, 
     updateExpense, 
     deleteExpense,

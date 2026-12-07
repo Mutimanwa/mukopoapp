@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Save, UploadCloud, DollarSign, Briefcase, Layers } from 'lucide-react';
+import { Save, UploadCloud, DollarSign, Briefcase } from 'lucide-react';
 import Input from '../../components/UI/Input';
 import apiClient from '../../services/api';
 
@@ -28,13 +28,24 @@ export default function NewExpense() {
     setError('');
 
     try {
+      // 1) Téléverser le justificatif si un fichier est joint
+      let receiptUrl;
+      if (file) {
+        const fileForm = new FormData();
+        fileForm.append('file', file);
+        const uploadRes = await apiClient.post('/upload', fileForm);
+        receiptUrl = uploadRes.data.url;
+      }
+
+      // 2) Créer la note de frais avec l'URL du justificatif
       await apiClient.post('/expenses', {
         date: formData.date,
         category: formData.category,
         amount: parseFloat(formData.amount),
         currency: formData.currency,
         description: formData.description,
-        project: formData.project
+        project: formData.project,
+        receiptUrl
       });
       navigate('/mes-notes');
     } catch (err) {

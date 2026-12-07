@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Edit3, CheckCircle2, Circle, Loader2, AlertTriangle, XCircle, Calendar, DollarSign, Briefcase, FileText } from 'lucide-react';
 import apiClient from '../../services/api';
-import { extractData } from '../../utils/dataHelpers';
+import { useAuth } from '../../context/AuthContext';
+import { formatMoney } from '../../utils/dataHelpers';
 
 const STATUS_STEPS = {
   'En attente': { step: 1, label: 'En attente de validation', color: 'text-amber-400' },
@@ -14,6 +15,7 @@ const STATUS_STEPS = {
 export default function ExpenseDetail() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { user } = useAuth();
   const [expense, setExpense] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,17 +23,11 @@ export default function ExpenseDetail() {
   useEffect(() => {
     const fetchExpense = async () => {
       try {
-        const { data } = await apiClient.get('/expenses/myexpenses');
-        const expenses = extractData(data);
-        const found = expenses.find(e => e._id === id);
-        if (found) {
-          setExpense(found);
-        } else {
-          setError("Note de frais introuvable.");
-        }
+        const { data } = await apiClient.get(`/expenses/${id}`);
+        setExpense(data);
       } catch (err) {
         console.error(err);
-        setError("Erreur lors du chargement des détails.");
+        setError(err.response?.data?.message || "Note de frais introuvable.");
       } finally {
         setLoading(false);
       }
@@ -53,6 +49,9 @@ export default function ExpenseDetail() {
 
   const statusInfo = STATUS_STEPS[expense.status] || STATUS_STEPS['En attente'];
   const isRejected = expense.status === 'Rejeté';
+  // Seul le propriétaire peut modifier/supprimer sa note
+  const owner_id = expense.userId?._id || expense.userId;
+  const isOwner = user && owner_id && String(owner_id) === String(user._id);
   const latestComment = expense.history?.length > 0 ? expense.history[expense.history.length - 1].comment : null;
 
   return (
@@ -61,7 +60,7 @@ export default function ExpenseDetail() {
         <button onClick={() => navigate('/mes-notes')} className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-2 cursor-pointer">
           <ArrowLeft size={14} /> Retour aux notes
         </button>
-        {expense.status === 'En attente' && (
+        {isOwner && expense.status === 'En attente' && (
           <button onClick={() => navigate(`/modifier-note/${expense._id}`)} className="bg-[#1A263B] border border-slate-800 hover:text-white text-slate-300 text-xs font-semibold py-2 px-4 rounded-xl flex items-center gap-2 transition-colors cursor-pointer">
             <Edit3 size={14} className="text-[#FF6B2C]" /> Modifier
           </button>
@@ -93,7 +92,7 @@ export default function ExpenseDetail() {
             </div>
             <div>
               <p className="text-slate-500 mb-1 flex items-center gap-1"><DollarSign size={12} /> Montant</p>
-              <p className="text-white font-bold font-mono">{expense.amount.toFixed(2)} {expense.currency || '€'}</p>
+              <p className="text-white font-bold font-mono">{formatMoney(expense.amount, expense.currency)}</p>
             </div>
             <div>
               <p className="text-slate-500 mb-1 flex items-center gap-1"><Briefcase size={12} /> Projet</p>
@@ -116,7 +115,7 @@ export default function ExpenseDetail() {
 
           <div className="bg-[#1A263B]/30 border border-slate-800 p-4 rounded-xl flex items-baseline gap-2">
             <span className="text-xs text-slate-400">Montant total :</span>
-            <span className="text-xl font-black font-mono text-white">{expense.amount.toFixed(2)} {expense.currency || '€'}</span>
+            <span className="text-xl font-black font-mono text-white">{formatMoney(expense.amount, expense.currency)}</span>
           </div>
         </div>
 
@@ -168,9 +167,14 @@ export default function ExpenseDetail() {
 
           {expense.receiptUrl && (
             <div className="pt-4 border-t border-slate-800/40">
-              <button className="w-full bg-[#1A263B] hover:bg-opacity-80 text-white text-xs font-semibold py-2.5 rounded-xl border border-slate-800 transition-all cursor-pointer">
+              <a
+                href={expense.receiptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full bg-[#1A263B] hover:bg-[#0B131F] text-white text-xs font-semibold py-2.5 rounded-xl border border-slate-800 transition-all cursor-pointer text-center"
+              >
                 📎 Voir le justificatif
-              </button>
+              </a>
             </div>
           )}
         </div>

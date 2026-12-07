@@ -4,6 +4,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import apiClient from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { extractData } from '../../utils/dataHelpers';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -15,7 +16,7 @@ export default function Dashboard() {
     const fetchData = async () => {
       try {
         // Récupérer toutes les dépenses de l'utilisateur
-        const { data } = await apiClient.get('/expenses/myexpenses');
+        const { data } = await apiClient.get('/expenses/myexpenses?limit=1000');
         // Extraire les données correctement avec extractData
         const expensesData = extractData(data);
         setExpenses(expensesData);
@@ -184,7 +185,7 @@ export default function Dashboard() {
                       {exp.date ? new Date(exp.date).toLocaleDateString('fr-FR') : 'N/A'}
                     </td>
                     <td className="py-4 text-right font-mono font-semibold text-slate-200">
-                      {(exp.amount || 0).toFixed(2)} {exp.currency || '€'}
+                      {formatMoney(exp.amount, exp.currency)}
                     </td>
                     <td className="py-4 text-right">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] border ${

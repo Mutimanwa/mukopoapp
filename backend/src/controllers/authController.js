@@ -13,10 +13,12 @@ const generateToken = (id) => {
 };
 
 // =========================
-// INSCRIPTION
+// INSCRIPTION (auto-inscription publique)
+// Le rôle est toujours "Employe" : la création de comptes à privilèges
+// passe par POST /api/users (réservé aux Admins).
 // =========================
 const registerUser = async (req, res) => {
-  const { name, email, password, role } = req.body;
+  const { name, email, password } = req.body;
 
   if (!name || !email || !password) {
     return res.status(400).json({
@@ -31,7 +33,7 @@ const registerUser = async (req, res) => {
   }
 
   try {
-    const userExists = await User.findOne({ email });
+    const userExists = await User.findOne({ email: email.toLowerCase() });
 
     if (userExists) {
       return res.status(400).json({
@@ -41,9 +43,9 @@ const registerUser = async (req, res) => {
 
     const user = await User.create({
       name,
-      email,
+      email: email.toLowerCase(),
       password,
-      role: role || 'Employe',
+      role: 'Employe',
     });
 
     await AuditLog.create({
@@ -83,7 +85,7 @@ const loginUser = async (req, res) => {
 
   try {
     // IMPORTANT : récupérer le champ password
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
 
     if (!user) {
       return res.status(401).json({
@@ -125,4 +127,5 @@ const loginUser = async (req, res) => {
 export {
   registerUser,
   loginUser,
+  generateToken,
 };

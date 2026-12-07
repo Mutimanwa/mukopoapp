@@ -1,15 +1,23 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Building2, Lock, Eye } from 'lucide-react';
-import { useState } from 'react';
+import { User, Mail, Lock, Eye } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import apiClient from '../../services/api';
 import Input from '../../components/UI/Input';
+import { useAuth } from '../../context/AuthContext';
 
 export default function Register() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  // Un utilisateur déjà connecté n'a pas besoin de s'inscrire
+  useEffect(() => {
+    if (user) {
+      navigate('/', { replace: true });
+    }
+  }, [user, navigate]);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [company, setCompany] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -103,15 +111,6 @@ export default function Register() {
                 required
               />
 
-              <Input 
-                label="Entreprise" 
-                type="text" 
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                placeholder="Nom de votre société" 
-                icon={Building2} 
-              />
-              
               <div className="relative">
                 <Input 
                   label="Mot de passe" 

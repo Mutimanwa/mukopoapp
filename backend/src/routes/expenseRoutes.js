@@ -3,6 +3,7 @@ import {
     createExpense, 
     getMyExpenses, 
     getExpenses, 
+    getExpenseById,
     updateExpenseStatus, 
     updateExpense, 
     deleteExpense,
@@ -13,6 +14,7 @@ import { authorize } from '../middlewares/roleMiddleware.js';
 
 const router = express.Router();
 
+// Routes spécifiques AVANT la route générique /:id
 router.route('/')
     .post(protect, createExpense)
     .get(protect, authorize('Admin', 'Finance', 'Manager'), getExpenses);
@@ -27,6 +29,7 @@ router.route('/:id/status')
     .put(protect, authorize('Admin', 'Finance', 'Manager'), updateExpenseStatus);
 
 router.route('/:id')
+    .get(protect, getExpenseById)
     .put(protect, updateExpense)
     .delete(protect, deleteExpense);
 

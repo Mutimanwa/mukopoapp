@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Landmark,
   Calendar,
   ShieldCheck,
   Printer,
@@ -18,6 +17,8 @@ import {
 } from 'lucide-react';
 import apiClient from '../../services/api';
 import { extractData } from '../../utils/dataHelpers';
+import { downloadCsv, toCsvRows } from '../../utils/exportCsv';
+import { formatMoney } from '../../utils/dataHelpers';
 
 export default function RefundDetail() {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ export default function RefundDetail() {
   useEffect(() => {
     const fetchRefunds = async () => {
       try {
-        const { data } = await apiClient.get('/expenses/myexpenses');
+        const { data } = await apiClient.get('/expenses/myexpenses?limit=1000');
         const expenses = extractData(data);
         
         const paidExpenses = expenses.filter(e => e.status === 'Payé' || e.status === 'Approuvée');
@@ -58,7 +59,18 @@ export default function RefundDetail() {
   });
 
   const handleExport = () => {
-    alert('Export CSV en cours de développement...');
+    downloadCsv(
+      `mes-remboursements-${new Date().toISOString().slice(0, 10)}.csv`,
+      toCsvRows(filteredRefunds, [
+        { key: '_id', label: 'Référence', map: (r) => `REF-${String(r._id).slice(-6).toUpperCase()}` },
+        { key: 'date', label: 'Date', map: (r) => new Date(r.date).toLocaleDateString('fr-FR') },
+        { key: 'category', label: 'Catégorie' },
+        { key: 'project', label: 'Projet', map: (r) => r.project || '' },
+        { key: 'amount', label: 'Montant', map: (r) => (Number(r.amount) || 0).toFixed(2) },
+        { key: 'currency', label: 'Devise' },
+        { key: 'status', label: 'Statut' },
+      ])
+    );
   };
 
   if (loading) return (
@@ -229,7 +241,7 @@ export default function RefundDetail() {
 
                   <div className="text-right space-y-1">
                     <p className="text-lg font-bold text-white font-mono">
-                      {refund.amount.toFixed(2)} {refund.currency || '€'}
+                      {formatMoney(refund.amount, refund.currency)}
                     </p>
                     <p className="text-[10px] text-slate-500">
                       {refund.status === 'Payé'
@@ -262,7 +274,10 @@ export default function RefundDetail() {
                   {filteredRefunds.reduce((sum, item) => sum + (item.amount || 0), 0).toFixed(2)} €
                 </span>
               </span>
-              <button className="flex items-center gap-1 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer">
+              <button
+                onClick={() => window.print()}
+                className="flex items-center gap-1 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+              >
                 <Printer size={12} /> Imprimer
               </button>
             </div>

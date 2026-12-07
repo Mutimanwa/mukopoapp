@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus, Edit2, Shield, MoreVertical, Search, ShieldCheck, Users, Loader2, AlertTriangle, Trash2, Mail, User, Briefcase } from 'lucide-react';
+import { UserPlus, Edit2, Shield, Search, Users, Loader2, AlertTriangle, Trash2, Mail, Briefcase } from 'lucide-react';
 import apiClient from '../../services/api';
 
 export default function UserManagement() {
@@ -12,21 +12,23 @@ export default function UserManagement() {
   const [error, setError] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
   const fetchUsers = async () => {
     try {
       const { data } = await apiClient.get('/users');
       setUsers(data);
     } catch (err) {
       console.error(err);
-      setError("Impossible de charger les utilisateurs.");
+      setError(err.response?.data?.message || "Impossible de charger les utilisateurs.");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Chargement initial des données (pattern standard : fetch dans un effet)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchUsers();
+  }, []);
 
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Supprimer définitivement ${name} ? Cette action est irréversible.`)) return;

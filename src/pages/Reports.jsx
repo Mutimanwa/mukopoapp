@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from 'recharts';
-import { Calendar, DownloadCloud, TrendingUp, AlertTriangle, FileText, Loader2, Filter } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { DownloadCloud, TrendingUp, AlertTriangle, FileText, Loader2 } from 'lucide-react';
 import apiClient from '../services/api';
 import { extractData } from '../utils/dataHelpers';
+import { downloadCsv, toCsvRows } from '../utils/exportCsv';
 
 const CATEGORY_COLORS = {
   'Restauration': '#FF6B2C',
@@ -15,7 +15,6 @@ const CATEGORY_COLORS = {
 };
 
 export default function Reports() {
-  const navigate = useNavigate();
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -24,7 +23,7 @@ export default function Reports() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data } = await apiClient.get('/expenses');
+        const { data } = await apiClient.get('/expenses?limit=1000');
         // Extraire les données correctement
         const expensesData = extractData(data);
         
@@ -107,6 +106,31 @@ export default function Reports() {
   const totalCount = filteredExpenses.length;
   const avgAmount = totalCount > 0 ? totalAmount / totalCount : 0;
 
+  // Insights dynamiques (aucune valeur codée en dur)
+  const pendingAmount = filteredExpenses
+    .filter((e) => e.status === 'En attente')
+    .reduce((sum, e) => sum + (e.amount || 0), 0);
+  const pendingCount = filteredExpenses.filter((e) => e.status === 'En attente').length;
+  const topCategoryEntry = Object.entries(categoryData).sort((a, b) => b[1] - a[1])[0] || null;
+  const topCategoryShare = topCategoryEntry && totalAmount > 0
+    ? Math.round((topCategoryEntry[1] / totalAmount) * 100)
+    : 0;
+
+  const handleExport = () => {
+    downloadCsv(
+      `rapport-depenses-${new Date().toISOString().slice(0, 10)}.csv`,
+      toCsvRows(filteredExpenses, [
+        { key: '_id', label: 'Référence', map: (e) => `NDF-${String(e._id).slice(-6).toUpperCase()}` },
+        { key: 'date', label: 'Date', map: (e) => new Date(e.date).toLocaleDateString('fr-FR') },
+        { key: 'category', label: 'Catégorie' },
+        { key: 'project', label: 'Projet', map: (e) => e.project || 'Général' },
+        { key: 'amount', label: 'Montant', map: (e) => (Number(e.amount) || 0).toFixed(2) },
+        { key: 'currency', label: 'Devise' },
+        { key: 'status', label: 'Statut' },
+      ])
+    );
+  };
+
   if (loading) return (
     <div className="flex items-center justify-center h-64 text-slate-500 gap-2">
       <Loader2 className="animate-spin" size={20} /> Chargement des rapports...
@@ -157,8 +181,11 @@ export default function Reports() {
               Trimestre
             </button>
           </div>
-          <button className="bg-[#FF6B2C] hover:bg-opacity-90 text-white text-xs font-semibold py-2.5 px-4 rounded-xl flex items-center gap-2 shadow-lg shadow-[#FF6B2C]/10 transition-all cursor-pointer">
-            <DownloadCloud size={14} /> Exporter
+          <button
+            onClick={handleExport}
+            className="bg-[#FF6B2C] hover:bg-[#E25316] text-white text-xs font-semibold py-2.5 px-4 rounded-xl flex items-center gap-2 shadow-lg shadow-[#FF6B2C]/10 transition-all cursor-pointer"
+          >
+            <DownloadCloud size={14} /> Exporter CSV
           </button>
         </div>
       </div>
@@ -279,23 +306,27 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Alertes et insights */}
+      {/* Alertes et insights (calculés sur les vraies données) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-[#111C2E] border border-red-500/10 rounded-2xl p-6 space-y-4">
+        <div className="bg-[#111C2E] border border-amber-500/10 rounded-2xl p-6 space-y-4">
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-[10px] font-mono text-red-400 uppercase tracking-wider font-semibold">Alerte</span>
-              <h3 className="text-sm font-bold text-white mt-1">Dépassement détecté</h3>
+              <span className="text-[10px] font-mono text-amber-400 uppercase tracking-wider font-semibold">En attente</span>
+              <h3 className="text-sm font-bold text-white mt-1">Notes à valider</h3>
             </div>
-            <div className="w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
               <AlertTriangle size={16} />
             </div>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Les dépenses de la catégorie <span className="text-white font-semibold">Hébergement</span> ont dépassé le seuil recommandé de <span className="text-red-400 font-mono">+15%</span> ce mois-ci.
+            <span className="text-amber-400 font-mono font-semibold">{pendingCount} note{pendingCount > 1 ? 's' : ''}</span> reste{pendingCount > 1 ? 'nt' : ''} en attente de validation, soit{' '}
+            <span className="text-white font-semibold">{pendingAmount.toFixed(2)} €</span>.
           </p>
-          <button className="w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold py-2.5 rounded-xl transition-all cursor-pointer">
-            Analyser les détails
+          <button
+            onClick={handleExport}
+            className="w-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs font-semibold py-2.5 rounded-xl transition-all cursor-pointer"
+          >
+            Exporter l'état actuel
           </button>
         </div>
 
@@ -303,17 +334,28 @@ export default function Reports() {
           <div className="flex items-start justify-between">
             <div>
               <span className="text-[10px] font-mono text-green-400 uppercase tracking-wider font-semibold">Insight</span>
-              <h3 className="text-sm font-bold text-white mt-1">Optimisation possible</h3>
+              <h3 className="text-sm font-bold text-white mt-1">Catégorie dominante</h3>
             </div>
             <div className="w-8 h-8 rounded-lg bg-green-500/10 text-green-400 flex items-center justify-center">
               <TrendingUp size={16} />
             </div>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Réduction de <span className="text-green-400 font-mono font-semibold">-8.5%</span> sur les frais de transport. Continuez à promouvoir le covoiturage.
+            {topCategoryEntry ? (
+              <>
+                La catégorie <span className="text-white font-semibold">{topCategoryEntry[0]}</span> concentre{' '}
+                <span className="text-green-400 font-mono font-semibold">{topCategoryShare}%</span> du budget dépensé
+                ({Number(topCategoryEntry[1]).toFixed(2)} €).
+              </>
+            ) : (
+              'Aucune donnée disponible pour la période sélectionnée.'
+            )}
           </p>
-          <button className="w-full bg-green-500/10 hover:bg-green-500/20 text-green-400 text-xs font-semibold py-2.5 rounded-xl transition-all cursor-pointer">
-            Voir les recommandations
+          <button
+            onClick={() => setPeriod('month')}
+            className="w-full bg-green-500/10 hover:bg-green-500/20 text-green-400 text-xs font-semibold py-2.5 rounded-xl transition-all cursor-pointer"
+          >
+            Voir ce mois-ci
           </button>
         </div>
       </div>

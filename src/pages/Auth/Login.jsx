@@ -115,6 +115,12 @@ export default function Login() {
           </div>
 
           <div className="text-center space-y-3">
+            <p className="text-xs text-slate-400">
+              Pas encore de compte ?{' '}
+              <Link to="/inscription" className="text-[#FF6B2C] hover:underline font-medium">
+                Créer un compte
+              </Link>
+            </p>
             <div className="text-[9px] font-mono tracking-widest text-slate-500 uppercase">
               Propulsé par <span className="text-slate-400 font-semibold">Safi Kibasomba</span>
             </div>
